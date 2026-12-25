@@ -126,3 +126,27 @@ dialog :focus-visible{outline-color:#1D4FB8;box-shadow:none}
 #toast.on{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media (max-width:350px){.main-cards .gcard b{font-size:18px}.gcard b{font-size:13px}}
+
+.play .finish{min-height:44px;flex:none}
+
+/* Celebración */
+#party{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 20px);background:var(--deep);color:#fff;overflow:hidden}
+#party[open]{display:flex;flex-direction:column;align-items:center}
+#party :focus-visible{outline-color:#fff}
+#party canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#party .rays{position:absolute;left:50%;top:42%;width:220vmax;height:220vmax;margin:-110vmax;background:repeating-conic-gradient(#0A5C43 0 10deg,#063F2E 10deg 20deg);animation:spin 60s linear infinite}
+#party .stage{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;width:100%}
+#party .cup{width:128px;height:128px;fill:var(--gold);fill-rule:evenodd;animation:rise .9s cubic-bezier(.2,.9,.3,1.15) backwards}
+#party p{font-size:22px;font-weight:800;text-align:center;animation:show .4s .5s backwards}
+#party .pts{animation-delay:var(--end)}
+#party h1{display:flex;flex-direction:column;align-items:center;gap:10px;font-size:var(--fs)}
+#party .word{display:flex;gap:calc(var(--fs)*.09)}
+#party .word i{font-style:normal;width:calc(var(--fs)*1.12);height:calc(var(--fs)*1.5);display:grid;place-items:center;line-height:1;background:#fff;color:var(--c);border-radius:calc(var(--fs)*.18);box-shadow:0 4px 0 rgba(0,0,0,.3);animation:deal .55s cubic-bezier(.2,.8,.3,1.1) backwards;animation-delay:var(--d)}
+#party .acts{position:relative;width:100%;max-width:420px;display:flex;flex-direction:column;gap:10px}
+@keyframes spin{to{transform:rotate(1turn)}}
+@keyframes rise{from{transform:translateY(60vh) scale(.4)}}
+@keyframes show{from{opacity:0}}
+@keyframes deal{from{opacity:0;transform:translateY(-45vh) rotateY(180deg) rotate(-25deg)}}
+@media (prefers-reduced-motion:reduce){#party *{animation:none!important}}
+#party .quiet{background:var(--ink);color:#fff}
+#party .word i{font-size:calc(var(--fs)*.82)}

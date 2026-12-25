@@ -1,6 +1,6 @@
 // Con conexión carga siempre la última versión; sin conexión usa la copia guardada.
-const CACHE = 'tapete-1';
-const FILES = ['./', 'index.html', 'app.css', 'app.js', 'manifest.webmanifest', 'alfa.woff2', 'figtree.woff2', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'tapete-2';
+const FILES = ['./', 'index.html', 'app.css', 'app.js', 'party.js', 'manifest.webmanifest', 'alfa.woff2', 'figtree.woff2', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith('tapete-') && x !== CACHE).map((x) => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {

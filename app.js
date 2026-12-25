@@ -250,6 +250,7 @@ ${s.names.map((n, i) => `<div class="namerow" style="--c:${COLORS[i]}"><i></i><i
 <div class="sheet"><div class="scroll"><table style="${many ? `width:${56 + g.players.length * 68}px` : ''}"><thead><tr><th scope="col">Ronda</th>${g.players.map((n, i) => `<th scope="col" style="--c:${COLORS[i]}"><span>${esc(n.replace(/^Jugador (\d+)$/, 'J$1'))}</span></th>`).join('')}</tr></thead>
 <tbody>${g.rounds.map(row).join('')}${row(g.draft, R)}</tbody>
 <tfoot><tr><th scope="row">Total</th>${t.map((x) => `<td class="${hasLead && x === best ? 'lead' : ''}">${fmt(x)}</td>`).join('')}</tr></tfoot></table></div></div>
+<button class="quiet finish" data-a="finish">Finalizar juego</button>
 <div class="turn"><strong>${past ? `Corregir: ${esc(g.players[sel.p])}, ronda ${sel.r + 1}` : `Puntos de ${esc(g.players[sel.p])}`}</strong><div><button class="pill" data-a="sign" aria-label="Cambiar entre positivo y negativo">+/−</button><button class="pill" data-a="micscore">${SVG.mic}Dictar</button></div></div>
 <div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button data-a="key" data-n="${n}">${n}</button>`).join('')}<button class="w" data-a="erase">Borrar</button><button data-a="key" data-n="0">0</button><button class="w gold" data-a="next">${nextLabel}</button></div></div>`;
   },
@@ -310,6 +311,8 @@ function saveRound() {
 function finish() {
   const g = db.active; delete g.draft; g.date = Date.now();
   db.history.push(g); db.active = null; result = g.id; save(); go('end');
+  const w = standing(g).filter((p) => p.pos === 1);
+  Party.show(w.map((p) => p.name), `${plural(w[0].total, 'punto', 'puntos').replace('-', '−')} en ${gameOf(g.game).n}`, db.mute, (m) => { db.mute = m; save(); });
 }
 function reopen(extra) {
   const k = db.history.findIndex((h) => h.id === result); if (k < 0) return;
@@ -411,11 +414,20 @@ const ACT = {
     if (!past) { const i = g.draft.findIndex((x) => x === null); sel.p = i < 0 ? keys[keys.length - 1] : i; }
     fresh = true; render(); toast(`Apuntado: ${keys.map((i) => `${g.players[i]} ${fmt(arr[i])}`).join(', ')}`);
   },
+  async finish() {
+    const g = db.active, R = g.rounds.length, n = g.draft.filter((x) => x !== null).length, full = n === g.players.length;
+    if (!R && !n) return toast('Apunta antes al menos una ronda');
+    const r = n && !full
+      ? await ask('¿Finalizar el juego?', `La ronda ${R + 1} está a medias.`, [['zero', 'Contarla, con 0 a quien falte', 'gold'], ...(R ? [['skip', 'Finalizar sin esa ronda']] : []), ['', 'Seguir jugando']])
+      : await ask('¿Finalizar el juego?', full ? `Se guarda también la ronda ${R + 1}, y el resultado cuenta para el ranking.` : 'El resultado cuenta para el ranking.', [['y', 'Finalizar juego', 'gold'], ['', 'Seguir jugando']]);
+    if (!r) return;
+    if (full || r === 'zero') g.rounds.push(g.draft.map((x) => x || 0));
+    finish();
+  },
   async menu() {
-    const g = db.active, R = g.rounds.length, half = g.draft.some((x) => x !== null);
-    const r = await ask('Partida', R ? (half ? `Si terminas ahora, la ronda ${R + 1} no cuenta porque no está guardada.` : 'Al terminar se guarda en el ranking.') : 'Guarda al menos una ronda para poder terminar.', [...(R ? [['end', 'Terminar partida', 'gold'], ['undo', `Borrar la ronda ${R}`]] : []), ['drop', 'Descartar partida', 'danger'], ['', 'Seguir jugando']]);
-    if (r === 'end') finish();
-    else if (r === 'undo') { g.rounds.pop(); toDraft(); save(); render(); toast(`Ronda ${R} borrada`); }
+    const g = db.active, R = g.rounds.length;
+    const r = await ask('Partida', '', [...(R ? [['undo', `Borrar la ronda ${R}`]] : []), ['drop', 'Descartar partida', 'danger'], ['', 'Seguir jugando']]);
+    if (r === 'undo') { g.rounds.pop(); toDraft(); save(); render(); toast(`Ronda ${R} borrada`); }
     else if (r === 'drop' && (!R || await ask('¿Descartar la partida?', 'Se pierden todos sus puntos y no cuenta para el ranking.', [['y', 'Descartar partida', 'danger'], ['', 'Cancelar']]) === 'y')) { db.active = null; save(); go('home'); }
   },
   async rematch() { const g = db.history.find((h) => h.id === result); if (await guardActive()) newMatch({ game: g.game, low: g.low, max: db.prefs[g.game]?.limited ? db.prefs[g.game].max : null, limit: db.prefs[g.game]?.capped ? db.prefs[g.game].limit : null, players: g.players.slice() }); },
@@ -463,7 +475,7 @@ app.addEventListener('keydown', (e) => {
 });
 // Teclado físico, por si se usa en un iPad u ordenador
 document.addEventListener('keydown', (e) => {
-  if (view !== 'play' || dlg.open || e.metaKey || e.ctrlKey) return;
+  if (view !== 'play' || dlg.open || $('#party').open || e.metaKey || e.ctrlKey) return;
   if (/^\d$/.test(e.key)) ACT.key({ dataset: { n: e.key } });
   else if (e.key === 'Backspace') ACT.erase();
   else if (e.key === 'Enter' && !(e.target.closest && e.target.closest('button'))) ACT.next();
